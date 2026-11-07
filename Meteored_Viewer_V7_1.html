@@ -275,6 +275,8 @@ const dayNamesShort=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
 const shifts=[-24,-12,-6,6,12,24];
 const RUN00_READY_UTC=6.5,RUN12_READY_UTC=18.5;
 let currentRawModel=6,lastDif=0,protocol="https",activeRegion="ESP0",runMode="auto";
+const LOAD_INIT=getInitUtc().getTime();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&getInitUtc().getTime()!==LOAD_INIT)location.reload()});
 
 // The map images are rendered with real cartographic projections — Mercator for the Spain
 // crop, Lambert Conformal Conic for the Europe crop (matplotlib/cartopy defaults), not a
@@ -442,6 +444,7 @@ function visibleShiftButtons(modelString){const key=String(modelString),n=Number
 function baseUrl(){return protocol+"://services.meteored.com"}
 function regionLabel(){return activeRegion==="EUR0"?"Europa":"España"}
 function currentUrl(){return baseUrl()+"/img/models/gfs/GFS_"+padModel(currentRawModel)+"_"+activeRegion+"_SFC.png"}
+function imgSrc(){return currentUrl()+"?v="+getInitUtc().getTime()}
 function sameUtcDay(a,b){return a.getUTCFullYear()===b.getUTCFullYear()&&a.getUTCMonth()===b.getUTCMonth()&&a.getUTCDate()===b.getUTCDate()}
 
 function updateSegThumb(seg){
@@ -467,7 +470,7 @@ function render(){
   document.getElementById("difText").innerText=String(lastDif);
   document.getElementById("forecastDateText").innerText=formatDateLongUTC(forecastValidDate());
   document.getElementById("urlText").innerText=currentUrl();
-  document.getElementById("mainImage").src=currentUrl();
+  document.getElementById("mainImage").src=imgSrc();
   document.getElementById("imageTitle").innerText=regionLabel();
   document.getElementById("imageSubtitle").innerText="Válido "+formatDateLongUTC(forecastValidDate());
   renderDayButtons();
@@ -480,7 +483,7 @@ function render(){
   document.getElementById("run00").classList.toggle("active",runMode==="00");
   document.getElementById("run12").classList.toggle("active",runMode==="12");
   const lightboxImg=document.getElementById("lightboxImg");
-  if(document.getElementById("lightbox").classList.contains("open"))lightboxImg.src=currentUrl();
+  if(document.getElementById("lightbox").classList.contains("open"))lightboxImg.src=imgSrc();
   updateAllSegThumbs();
   placeMarker();
   positionLightboxMarker();
@@ -488,7 +491,7 @@ function render(){
 
 function openLightbox(){
   const lightboxImg=document.getElementById("lightboxImg");
-  lightboxImg.src=currentUrl();
+  lightboxImg.src=imgSrc();
   document.getElementById("lightbox").classList.add("open");
   document.getElementById("lightboxClose").style.display="flex";
   document.body.style.overflow="hidden";
