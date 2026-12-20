@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f2f4f8" />
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0f19" />
+<meta name="theme-color" id="themeColor" content="#f2f4f8" />
+<script>(function(){var t;try{t=localStorage.getItem("tema")}catch(e){}if(t!=="dark"&&t!=="light")t=matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light";document.documentElement.dataset.theme=t;document.getElementById("themeColor").content=t==="dark"?"#0b0f19":"#f2f4f8"})();</script>
 <title>Meteored Viewer</title>
 <link rel="icon" href="apple-touch-icon.png" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -26,8 +26,8 @@
   --shadow:0 10px 30px -14px rgba(15,23,42,.18);
   --radius:20px;
 }
-@media(prefers-color-scheme:dark){
-  :root{
+@media all{
+  :root[data-theme="dark"]{
     --bg:#0b0f19;
     --card:#141a26;
     --border:#232b3d;
@@ -48,6 +48,13 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,B
 button{font-family:inherit}
 .page{max-width:1400px;margin:0 auto;padding:16px;padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .topbar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.theme-btn{margin-left:auto;flex:0 0 auto;width:30px;height:30px;padding:0;border:none;border-radius:50%;background:color-mix(in srgb,var(--text) 18%,var(--bg));cursor:pointer;touch-action:manipulation;transition:background .2s ease}
+.theme-btn svg{display:block;width:30px;height:30px;overflow:visible}
+.theme-btn .ti-all{transform-origin:15px 15px}
+.theme-btn.spin .ti-all{animation:ti-pulse .45s linear}
+.theme-btn .ti-out,.theme-btn .ti-in{transform-origin:15px 15px;transition:transform .45s cubic-bezier(.42,0,.58,1)}
+.ti-fg{fill:var(--text)}.ti-bg{fill:color-mix(in srgb,var(--text) 18%,var(--bg));transition:fill .2s ease}
+@keyframes ti-pulse{0%,100%{transform:scale(1)}50%{transform:scale(.6)}}
 .brand-badge{font-size:30px;line-height:1}
 .topbar h1{margin:0;font-size:22px;font-weight:800;letter-spacing:-.01em}
 .topbar p{margin:1px 0 0;font-size:13px;color:var(--text-muted)}
@@ -135,6 +142,15 @@ button{font-family:inherit}
   <div class="topbar">
     <span class="brand-badge">🌤️</span>
     <div><h1>Meteored Viewer</h1><p>Modelo GFS · España y Europa</p></div>
+    <button class="theme-btn" id="themeBtn" type="button" aria-label="Cambiar modo claro/oscuro">
+      <svg viewBox="0 0 30 30" aria-hidden="true"><g class="ti-all">
+        <circle class="ti-fg" cx="15" cy="15" r="9"/>
+        <circle class="ti-bg" cx="15" cy="15" r="7.2"/>
+        <g class="ti-out"><path class="ti-fg" d="M15 7.8A7.2 7.2 0 0 0 15 22.2Z"/></g>
+        <circle class="ti-bg" cx="15" cy="15" r="3.6"/>
+        <g class="ti-in"><path class="ti-fg" d="M15 11.4A3.6 3.6 0 0 1 15 18.6Z"/></g>
+      </g></svg>
+    </button>
   </div>
 
   <div class="grid">
@@ -551,6 +567,24 @@ function buildUi(){
   render();
 }
 buildUi();
+(function(){
+  const btn=document.getElementById("themeBtn"),root=document.documentElement,out=btn.querySelector(".ti-out"),inn=btn.querySelector(".ti-in");
+  let giro=root.dataset.theme==="dark"?180:0;
+  function pintar(){
+    const dark=root.dataset.theme==="dark";
+    out.style.transform="rotate("+giro+"deg)";inn.style.transform="rotate("+(-giro)+"deg)";
+    btn.title=dark?"Cambiar a modo claro":"Cambiar a modo oscuro";
+    document.getElementById("themeColor").content=dark?"#0b0f19":"#f2f4f8";
+  }
+  out.style.transition=inn.style.transition="none";pintar();void out.getBoundingClientRect();out.style.transition=inn.style.transition="";
+  btn.addEventListener("click",()=>{
+    const dark=root.dataset.theme!=="dark";
+    root.dataset.theme=dark?"dark":"light";
+    try{localStorage.setItem("tema",root.dataset.theme)}catch(e){}
+    giro+=180;pintar();
+    btn.classList.remove("spin");void btn.offsetWidth;btn.classList.add("spin");
+  });
+})();
 </script>
 </body>
 </html>
