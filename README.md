@@ -60,7 +60,7 @@ https://services.meteored.com/img/models/gfs/GFS_<horas>_<región>_SFC.png
 
 ### Ciclo y fechas
 
-El ciclo se elige con la hora **UTC** (constantes `RUN00_READY_UTC` y `RUN12_READY_UTC`):
+Al forzar 00Z o 12Z se pide el último publicado de ese ciclo. En automático, el ciclo se elige con la hora **UTC** (constantes `RUN00_READY_UTC` y `RUN12_READY_UTC`):
 
 | Hora UTC | Ciclo |
 |---|---|
@@ -70,7 +70,7 @@ El ciclo se elige con la hora **UTC** (constantes `RUN00_READY_UTC` y `RUN12_REA
 
 Los umbrales salen de la medición del 8-10-2026: Meteored publicó hacia las 05:50 y las 17:55 UTC, y su caché siguió sirviendo el ciclo anterior unos 30 minutos. Si Meteored cambia su horario, la fecha pedida y la de la imagen dejarán de coincidir: hay que ajustar esas constantes.
 
-La imagen se pide con `?v=<inicio del ciclo>` para que la caché no muestre un ciclo antiguo, y la página se recarga al volver a ella si el ciclo ha cambiado.
+La imagen se pide con `?v=<inicio del ciclo>` para que la caché no muestre un ciclo antiguo, y, al volver a la página, se actualiza si hay un ciclo o un día nuevo, conservando región y búsqueda.
 
 ### Búsqueda
 
@@ -78,7 +78,7 @@ Usa [Nominatim](https://nominatim.openstreetmap.org/) (© colaboradores de OpenS
 
 ### Situar un punto en el mapa
 
-Cada mapa tiene en `CALIB` una proyección y cuatro coeficientes. La latitud y longitud se proyectan a `(X, Y)` y se convierten a píxeles de la imagen completa (1300×970, incluido el título):
+Cada mapa tiene en `CALIB` una proyección y cuatro coeficientes. La latitud y longitud se proyectan a `(X, Y)` y se convierten a píxeles de la imagen completa (1300×970, incluido el título). Si el punto cae sobre el título o la leyenda (fuera de las filas 55 a 915), se considera fuera del mapa:
 
 ```
 px = (X - bx) / ax

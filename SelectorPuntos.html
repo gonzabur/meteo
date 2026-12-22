@@ -88,7 +88,7 @@ function renderList(){
     const m = marks[p.id];
     div.innerHTML = `<div class="name">${p.name}</div>
       <div class="coord">lat ${p.lat}, lon ${p.lon}</div>
-      <div class="px">${m ? ("px "+m.px.toFixed(1)+", py "+m.py.toFixed(1)) : "sin marcar"}
+      <div class="px">${m && !m.skipped ? ("px "+m.px.toFixed(1)+", py "+m.py.toFixed(1)) : (m&&m.skipped?"omitido":"sin marcar")}
       <span class="skipBtn" data-skip="${p.id}">omitir</span></div>`;
     div.addEventListener("click",(e)=>{
       if(e.target.dataset.skip)return;

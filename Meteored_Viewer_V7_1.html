@@ -26,7 +26,6 @@
   --shadow:0 10px 30px -14px rgba(15,23,42,.18);
   --radius:20px;
 }
-@media all{
   :root[data-theme="dark"]{
     --bg:#0b0f19;
     --card:#141a26;
@@ -41,12 +40,11 @@
     --warn-text:#fbbf7a;
     --shadow:0 10px 30px -14px rgba(0,0,0,.6);
   }
-}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Arial,sans-serif;overscroll-behavior-y:none;transition:background .2s ease,color .2s ease}
 button{font-family:inherit}
-.page{max-width:1400px;margin:0 auto;padding:16px;padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+.page{max-width:1400px;margin:0 auto;padding:16px;padding-top:calc(16px + env(safe-area-inset-top));padding-left:calc(16px + env(safe-area-inset-left));padding-right:calc(16px + env(safe-area-inset-right));padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .topbar{display:flex;align-items:center;gap:12px;margin-bottom:16px}
 .theme-btn{margin-left:auto;flex:0 0 auto;width:30px;height:30px;padding:0;border:none;border-radius:50%;background:color-mix(in srgb,var(--text) 18%,var(--bg));cursor:pointer;touch-action:manipulation;transition:background .2s ease}
 .theme-btn svg{display:block;width:30px;height:30px;overflow:visible}
@@ -89,7 +87,8 @@ button{font-family:inherit}
 .map-marker svg{position:relative;display:block;filter:drop-shadow(0 1px 2px rgba(0,0,0,.45))}
 
 .search-row{display:flex;gap:8px;margin-bottom:10px;min-width:0}
-.search-row input{flex:1 1 auto;min-width:0;width:0;border:1px solid var(--border);background:var(--track);color:var(--text);border-radius:12px;padding:0 14px;font-size:14px;min-height:44px}
+.search-row input{-webkit-appearance:none;appearance:none;flex:1 1 auto;min-width:0;width:0;border:1px solid var(--border);background:var(--track);color:var(--text);border-radius:12px;padding:0 14px;font-size:16px;min-height:44px}
+.search-row input::-webkit-search-cancel-button{-webkit-appearance:searchfield-cancel-button;cursor:pointer}
 .search-row input::placeholder{color:var(--text-muted)}
 .search-row input:focus{outline:2px solid var(--accent);outline-offset:-1px}
 .search-row button{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:1px solid var(--border);background:var(--track);color:var(--text);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;touch-action:manipulation}
@@ -111,7 +110,6 @@ button{font-family:inherit}
 .day-chip.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .day-chip.active .dow{color:rgba(255,255,255,.8)}
 .shift-chip{min-width:56px;min-height:44px;padding:10px 14px;font-size:14px}
-.shift-chip.active{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .shift-chip:disabled{opacity:.35;cursor:not-allowed;background:var(--track);color:var(--text-muted)}
 
 .summary-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:4px}
@@ -197,7 +195,7 @@ button{font-family:inherit}
       </div>
 
       <div class="search-row">
-        <input type="text" id="citySearch" placeholder="Buscar municipio…" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search" />
+        <input type="search" id="citySearch" placeholder="Buscar municipio…" autocomplete="off" autocorrect="off" autocapitalize="words" enterkeyhint="search" />
         <button type="button" id="searchBtn" aria-label="Buscar">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         </button>
@@ -291,25 +289,23 @@ const dayNamesShort=["Lun","Mar","Mié","Jue","Vie","Sáb","Dom"];
 const shifts=[-24,-12,-6,6,12,24];
 const RUN00_READY_UTC=6.5,RUN12_READY_UTC=18.5;
 let currentRawModel=6,lastDif=0,protocol="https",activeRegion="ESP0",runMode="auto";
-const LOAD_INIT=getInitUtc().getTime();
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&getInitUtc().getTime()!==LOAD_INIT)location.reload()});
+let shownInit,shownDay;
+// Al volver a la app, si hay ciclo o día nuevo, repinta sin perder región, búsqueda ni hora elegida
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)return;
+  const today=localTodayAsUtcMidnight().getTime();
+  if(getInitUtc().getTime()===shownInit&&today===shownDay)return;
+  currentRawModel=rawForTargetDate(new Date(Math.max(shownInit+currentRawModel*3600000,today)));
+  lastDif=0;render();
+});
 
-// The map images are rendered with real cartographic projections — Mercator for the Spain
-// crop, Lambert Conformal Conic for the Europe crop (matplotlib/cartopy defaults), not a
-// plain lat/lon grid. Each region's params below are fitted by matching the real coastline
-// shape against public coastline data. No per-place coordinates are ever stored.
-const MAP_W=1300, IMG_H=970;
+// Cada mapa usa una proyección (LCC España, LAEA Europa) ajustada a puntos de control; ver README.
+const MAP_W=1300, IMG_H=970, MAP_TOP=55, MAP_BOTTOM=915; // fuera de esas filas: título y leyenda
 const CALIB={
   ESP0:{proj:"lcc",lon0:-3.5467,lat0:40.6546,lat1:27.8024,lat2:53.5068,ax:1144.5638889017116,bx:-741038.4284223027,ay:-1144.7232519766944,by:451902.0471918084},
   EUR0:{proj:"laea",lon0:-0.022,lat0:51.0584,ax:5961.290113321212,bx:-3872172.49839545,ay:-5931.612134020853,by:2763314.020019914}
 };
-const WGS84_A=6378137.0, WGS84_E=0.0818191908426215;
-function mercXY(lonDeg,latDeg){
-  const lat=latDeg*Math.PI/180;
-  const x=WGS84_A*lonDeg*Math.PI/180;
-  const y=WGS84_A*(Math.log(Math.tan(Math.PI/4+lat/2))-WGS84_E*Math.atanh(WGS84_E*Math.sin(lat)));
-  return[x,y];
-}
+const WGS84_A=6378137.0; // solo escala; la absorben ax/ay
 function lccXY(lonDeg,latDeg,lon0Deg,lat0Deg,lat1Deg,lat2Deg){
   const D=Math.PI/180;
   const lat0=lat0Deg*D,lat1=lat1Deg*D,lat2=lat2Deg*D,lon0=lon0Deg*D;
@@ -333,9 +329,7 @@ function laeaXY(lonDeg,latDeg,lon0Deg,lat0Deg){
   return[k*cosLat*Math.sin(dlon),k*(cosLat0*sinLat-sinLat0*cosLat*Math.cos(dlon))];
 }
 function projectXY(lon,lat,c){
-  if(c.proj==="lcc")return lccXY(lon,lat,c.lon0,c.lat0,c.lat1,c.lat2);
-  if(c.proj==="laea")return laeaXY(lon,lat,c.lon0,c.lat0);
-  return mercXY(lon,lat);
+  return c.proj==="lcc"?lccXY(lon,lat,c.lon0,c.lat0,c.lat1,c.lat2):laeaXY(lon,lat,c.lon0,c.lat0);
 }
 let markerLoc=null; // {lat, lon, label}
 
@@ -344,7 +338,7 @@ function locToPercent(lat,lon,region){
   const[X,Y]=projectXY(lon,lat,c);
   const px=(X-c.bx)/c.ax;
   const py=(Y-c.by)/c.ay;
-  if(px<0||px>MAP_W||py<0||py>IMG_H)return null;
+  if(px<5||px>MAP_W-5||py<MAP_TOP||py>MAP_BOTTOM)return null;
   const leftPct=px/MAP_W*100;
   const topPct=py/IMG_H*100;
   return{leftPct,topPct};
@@ -386,7 +380,9 @@ function shortPlaceLabel(item){
   const region=a.state||a.province||a.region||a.county;
   return region&&region!==city?city+", "+region:city;
 }
+let searchSeq=0;
 function clearSearch(){
+  searchSeq++;
   markerLoc=null;
   document.getElementById("citySearch").value="";
   document.getElementById("searchResults").style.display="none";
@@ -407,6 +403,7 @@ function applyLocation(lat,lon,label){
   setSearchStatus("📍 "+label+(region==="EUR0"?" (mapa de Europa)":""));
 }
 async function runSearch(){
+  const seq=++searchSeq;
   const q=document.getElementById("citySearch").value.trim();
   const resultsBox=document.getElementById("searchResults");
   resultsBox.style.display="none";resultsBox.innerHTML="";
@@ -418,6 +415,7 @@ async function runSearch(){
     const res=await fetch(url,{headers:{"Accept-Language":"es"}});
     if(!res.ok)throw new Error("http "+res.status);
     const raw=await res.json();
+    if(seq!==searchSeq)return;
     const data=raw.filter(item=>bestRegionForLoc(parseFloat(item.lat),parseFloat(item.lon)));
     if(!data.length){setSearchStatus("No se encontró ese lugar en España o Europa.",true);return}
     if(data.length===1){
@@ -428,7 +426,9 @@ async function runSearch(){
     data.forEach(item=>{
       const btn=document.createElement("button");
       btn.type="button";
-      btn.innerHTML="<span>"+shortPlaceLabel(item)+"</span><small>"+item.display_name+"</small>";
+      const name=document.createElement("span"),detail=document.createElement("small");
+      name.textContent=shortPlaceLabel(item);detail.textContent=item.display_name;
+      btn.append(name,detail);
       btn.addEventListener("click",()=>{
         resultsBox.style.display="none";resultsBox.innerHTML="";
         applyLocation(parseFloat(item.lat),parseFloat(item.lon),shortPlaceLabel(item));
@@ -437,6 +437,7 @@ async function runSearch(){
     });
     resultsBox.style.display="flex";
   }catch(e){
+    if(seq!==searchSeq)return;
     setSearchStatus("No se pudo buscar (revisa la conexión).",true);
   }
 }
@@ -452,7 +453,7 @@ function padModel(value){const n=Number(value);if(!Number.isFinite(n))return"006
 function formatDateShortUTC(date){return pad2(date.getUTCDate())+"/"+pad2(date.getUTCMonth()+1)}
 function formatDateLongUTC(date){const idx=(date.getUTCDay()+6)%7;return dayNamesFull[idx]+" "+pad2(date.getUTCDate())+"/"+pad2(date.getUTCMonth()+1)+"/"+date.getUTCFullYear()+" "+pad2(date.getUTCHours())+":00 UTC"}
 function localTodayAsUtcMidnight(){const now=new Date();return utcDateAt(now.getFullYear(),now.getMonth(),now.getDate(),0)}
-function getInitUtc(){const now=new Date();const y=now.getUTCFullYear(),m=now.getUTCMonth(),d=now.getUTCDate(),h=now.getUTCHours()+now.getUTCMinutes()/60;if(runMode==="00")return utcDateAt(y,m,d,0);if(runMode==="12")return utcDateAt(y,m,h<12?d-1:d,12);if(h<RUN00_READY_UTC)return utcDateAt(y,m,d-1,12);if(h<RUN12_READY_UTC)return utcDateAt(y,m,d,0);return utcDateAt(y,m,d,12)}
+function getInitUtc(){const now=new Date();const y=now.getUTCFullYear(),m=now.getUTCMonth(),d=now.getUTCDate(),h=now.getUTCHours()+now.getUTCMinutes()/60;if(runMode==="00")return utcDateAt(y,m,h<RUN00_READY_UTC?d-1:d,0);if(runMode==="12")return utcDateAt(y,m,h<RUN12_READY_UTC?d-1:d,12);if(h<RUN00_READY_UTC)return utcDateAt(y,m,d-1,12);if(h<RUN12_READY_UTC)return utcDateAt(y,m,d,0);return utcDateAt(y,m,d,12)}
 function runLabel(){const init=getInitUtc();return pad2(init.getUTCHours())+" UTC"}
 function forecastValidDate(){return addHoursUTC(getInitUtc(),Number(currentRawModel))}
 function rawForTargetDate(targetDateUtc){const init=getInitUtc();let raw=Math.round((targetDateUtc-init)/3600000);if(raw<6)raw=6;return raw}
@@ -478,6 +479,7 @@ function renderDayButtons(){const first=localTodayAsUtcMidnight();const valid=fo
 function syncLastDifWithVisibility(visible){const idx=shifts.indexOf(lastDif);if(idx!==-1&&!visible[idx])lastDif=0}
 
 function render(){
+  shownInit=getInitUtc().getTime();shownDay=localTodayAsUtcMidnight().getTime();
   const modelString=padModel(currentRawModel),visible=visibleShiftButtons(modelString);
   syncLastDifWithVisibility(visible);
   document.getElementById("modelText").innerText=modelString;
@@ -541,7 +543,7 @@ function buildUi(){
   document.getElementById("httpBtn").addEventListener("click",()=>{protocol="http";render()});
   document.getElementById("tabSpain").addEventListener("click",()=>{activeRegion="ESP0";render()});
   document.getElementById("tabEurope").addEventListener("click",()=>{activeRegion="EUR0";render()});
-  document.getElementById("openBtn").addEventListener("click",()=>window.open(currentUrl(),"_blank"));
+  document.getElementById("openBtn").addEventListener("click",()=>window.open(imgSrc(),"_blank"));
   document.getElementById("runAuto").addEventListener("click",()=>{runMode="auto";render()});
   document.getElementById("run00").addEventListener("click",()=>{runMode="00";render()});
   document.getElementById("run12").addEventListener("click",()=>{runMode="12";render()});
@@ -558,6 +560,7 @@ function buildUi(){
     });
   });
   document.getElementById("searchBtn").addEventListener("click",runSearch);
+  document.getElementById("citySearch").addEventListener("input",e=>{if(!e.target.value)clearSearch()});
   document.getElementById("citySearch").addEventListener("keydown",e=>{
     if(e.key==="Enter"){e.preventDefault();runSearch()}
     if(e.key==="Escape"){clearSearch()}
@@ -577,6 +580,11 @@ buildUi();
     document.getElementById("themeColor").content=dark?"#0b0f19":"#f2f4f8";
   }
   out.style.transition=inn.style.transition="none";pintar();void out.getBoundingClientRect();out.style.transition=inn.style.transition="";
+  matchMedia("(prefers-color-scheme:dark)").addEventListener("change",e=>{
+    let t;try{t=localStorage.getItem("tema")}catch(x){}
+    if(t==="dark"||t==="light")return;
+    root.dataset.theme=e.matches?"dark":"light";giro+=180;pintar();
+  });
   btn.addEventListener("click",()=>{
     const dark=root.dataset.theme!=="dark";
     root.dataset.theme=dark?"dark":"light";
