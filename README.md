@@ -1,6 +1,6 @@
 # Meteored Viewer
 
-Visor de los mapas de superficie del modelo GFS (presión, viento, nubes, precipitación y espesor 500-1000 hPa) para **España** y **Europa**, con localizador de municipios sobre el mapa. Pensado para móvil (Safari en iPhone) y para usarse como web app en el Dock.
+Visor de los mapas de los modelos **GFS** y **ECMWF** de Meteored para **España**, **Canarias** y **Europa**, con la previsión puntual de cualquier municipio. Pensado para móvil (Safari en iPhone) y para usarse como web app en el Dock.
 
 **Web:** https://gonzabur.github.io/meteo/
 
@@ -8,12 +8,13 @@ Las imágenes se cargan en directo desde `services.meteored.com` y pertenecen a 
 
 ## Funciones
 
-- Mapas de España (Península, Baleares y norte de África; sin Canarias) y Europa.
-- Previsión por día (14 días) y desplazamientos de ±6, ±12 y ±24 horas.
-- Ciclo del modelo automático o forzado a 00Z / 12Z.
-- Búsqueda de municipios con marcador sobre el mapa. Cambia al mapa de Europa si el lugar no está en el de España.
-- Ampliación del mapa a pantalla completa.
-- Modo claro/oscuro: sigue el del sistema hasta que se pulsa el botón; después recuerda la elección.
+- Diez variables: lluvia y nubes, lluvia y nieve acumuladas, temperatura, viento y cinco niveles en altura, con una nota de cómo leer cada una.
+- GFS a 16 días y ECMWF a 10, y un modo **Comparar** con los dos mapas superpuestos y un divisor. Canarias solo existe en ECMWF.
+- Línea de tiempo con animación. Las barras azules son la lluvia prevista en el lugar elegido.
+- Lugar: buscador, ubicación, favoritos o un toque en el mapa (con opción de deshacer). Arriba, el tiempo de ahora y la próxima lluvia; debajo, los riesgos, la lista por días y un gráfico de GFS y ECMWF con el rango del conjunto.
+- Zoom (pellizco, doble toque, botones, Ctrl + rueda), pantalla completa y valores en ciudades.
+- Enlace para compartir la vista exacta. Modo claro/oscuro. Abre sin conexión con la última previsión guardada.
+- Teclado: ← → cambia de mapa, Mayús + ← → de día, espacio reproduce, F pantalla completa.
 
 ## Estructura
 
@@ -22,8 +23,9 @@ Es HTML, CSS y JavaScript sin dependencias ni compilación.
 | Archivo | Qué es |
 |---|---|
 | `index.html` | La aplicación publicada |
-| `Meteored_Viewer_V7_1.html` | Copia idéntica de `index.html` |
-| `Meteored_Viewer_V7.html`, `Meteored_Viewer_V6_2.html` | Versiones anteriores, como referencia |
+| `Meteored_Viewer_V8.html` | Copia idéntica de `index.html` |
+| `manifest.webmanifest`, `sw.js` | Instalación como app y apertura sin conexión. `sw.js` pide siempre primero a la red |
+| `Meteored_Viewer_V7_1.html` y anteriores | Versiones anteriores, como referencia |
 | `apple-touch-icon.png` | Favicon e icono del Dock |
 | `SelectorPuntos.html`, `SelectorPuntosEspana.html` | Marcan puntos de control sobre los mapas |
 | `europa_maxres.png`, `espana_maxres.png` | Mapas de 1300×970 usados para calibrar |
@@ -45,7 +47,7 @@ GitHub Pages sirve la rama `main`. Basta con `git push`; tarda 1-2 minutos y la 
 Al cambiar la app, mantener la copia:
 
 ```bash
-cp index.html Meteored_Viewer_V7_1.html
+cp index.html Meteored_Viewer_V8.html
 ```
 
 ## Cómo funciona
@@ -53,42 +55,65 @@ cp index.html Meteored_Viewer_V7_1.html
 ### Imágenes
 
 ```
-https://services.meteored.com/img/models/gfs/GFS_<horas>_<región>_SFC.png
+https://services.meteored.com/img/models/gfs/GFS_<horas>_<región>_<variable>.png
+https://services.meteored.com/img/models/gfs/GFS<horas>_<región>_<925|700|300>.gif
+https://services.meteored.com/img/models/ecmwf/ECMWF_<horas>_<región>_<variable>_es-ES_es.png
 ```
 
-`<horas>` es el alcance desde el inicio del ciclo, con tres cifras (006, 012, …). `<región>` es `ESP0` o `EUR0`.
+| | GFS | ECMWF |
+|---|---|---|
+| Regiones | `ESP0`, `EUR0` | `ES`, `ESCN` (Canarias), `EU` |
+| Horas | 006 a 240 cada 6; 252 a 384 cada 12 | 006 a 240 cada 6 |
+| Variables | `SFC` `APC` `ASN` `T2M` `V10` `G50` `G85`, y los GIF | las mismas más `G92` `G70` `G30` |
+
+Si un mapa no existe, Meteored responde 404 con un dibujo de 94×76. La app lo detecta por el tamaño y avisa.
 
 ### Ciclo y fechas
 
-Al forzar 00Z o 12Z se pide el último publicado de ese ciclo. En automático, el ciclo se elige con la hora **UTC** (constantes `RUN00_READY_UTC` y `RUN12_READY_UTC`):
+El nombre del archivo no lleva la fecha del ciclo, así que la app la deduce de la hora **UTC** (`MODELS[…].ready`):
 
-| Hora UTC | Ciclo |
-|---|---|
-| antes de 06:30 | 12Z del día anterior |
-| 06:30 – 18:30 | 00Z |
-| desde 18:30 | 12Z |
+| Modelo | 00Z desde | 12Z desde |
+|---|---|---|
+| GFS | 06:30 | 18:30 |
+| ECMWF | 08:15 | 20:15 |
 
-Los umbrales salen de la medición del 8-10-2026: Meteored publicó hacia las 05:50 y las 17:55 UTC, y su caché siguió sirviendo el ciclo anterior unos 30 minutos. Si Meteored cambia su horario, la fecha pedida y la de la imagen dejarán de coincidir: hay que ajustar esas constantes.
+GFS: medido el 8-10-2026 (publicación hacia las 05:50 y las 17:55, más unos 30 minutos de caché). ECMWF: el 00Z se midió el 23-12-2026 (07:50); **el 12Z es una suposición por simetría, sin medir**. Si la fecha de la app no coincide con la escrita en la imagen, corrígela en «¿La fecha no coincide con la del mapa?», bajo el mapa (solo cambia la fecha que calcula la app: Meteored no guarda los ciclos anteriores); si pasa siempre, ajusta esas horas.
 
-La imagen se pide con `?v=<inicio del ciclo>` para que la caché no muestre un ciclo antiguo, y, al volver a la página, se actualiza si hay un ciclo o un día nuevo, conservando región y búsqueda.
+La imagen se pide con `?v=<inicio del ciclo>` para que la caché no muestre un ciclo antiguo. Al volver a la página, y cada 5 minutos, se comprueba si hay ciclo nuevo.
+
+### Previsión del lugar
+
+[Open-Meteo](https://open-meteo.com/), sin clave, gratis para uso no comercial y con menos de 10.000 peticiones al día. Modelos `gfs_seamless` y `ecmwf_ifs`. No es la fuente de Meteored: puede ir un ciclo por delante o por detrás del mapa.
+
+La probabilidad y la confianza salen de los 51 escenarios de `ecmwf_ifs025`:
+
+- **%**: parte de los escenarios con 1 mm o más ese día. Es el mismo umbral que usan los iconos y las frases.
+- **Confianza**: anchura media del rango del 10 % al 90 % de la temperatura. Alta hasta 3°, media hasta 6°, baja si es mayor. Baja un nivel si la probabilidad de lluvia está entre 30 y 70 % o si solo uno de los dos modelos da lluvia, y otro si sus máximas difieren 4° o más. Es un criterio propio, no oficial.
+
+El tiempo de ahora y la lista son la Media de GFS y ECMWF; la lluvia se da como intervalo entre los dos. Para hoy solo se cuenta la lluvia que queda. El texto bajo el mapa y la línea de tiempo usan el modelo del mapa.
+
+En el móvil no se descargan mapas por adelantado y la animación se detiene cada 5 días, porque cada mapa pesa unos 0,8 MB.
 
 ### Búsqueda
 
-Usa [Nominatim](https://nominatim.openstreetmap.org/) (© colaboradores de OpenStreetMap), limitado al rectángulo de España y Europa. No se guardan coordenadas de municipios. Su [política de uso](https://operations.osmfoundation.org/policies/nominatim/) no permite un tráfico intensivo.
+Al escribir sugiere con el buscador de Open-Meteo. Al pulsar Intro, si no hay resultados, usa [Nominatim](https://nominatim.openstreetmap.org/) (© colaboradores de OpenStreetMap), que también pone nombre al punto tocado en el mapa. Su [política de uso](https://operations.osmfoundation.org/policies/nominatim/) no permite autocompletar ni un tráfico intensivo.
 
 ### Situar un punto en el mapa
 
-Cada mapa tiene en `CALIB` una proyección y cuatro coeficientes. La latitud y longitud se proyectan a `(X, Y)` y se convierten a píxeles de la imagen completa (1300×970, incluido el título). Si el punto cae sobre el título o la leyenda (fuera de las filas 55 a 915), se considera fuera del mapa:
+Cada región tiene en `REGIONS` una proyección y cuatro coeficientes. La latitud y longitud se proyectan a `(X, Y)` y se convierten a píxeles de la imagen completa (1300×970, incluido el título). Si el punto cae sobre el título o la leyenda (fuera de las filas 55 a 915), se considera fuera del mapa:
 
 ```
 px = (X - bx) / ax
 py = (Y - by) / ay
 ```
 
-| Mapa | Proyección | Error medio (RMSE) | Puntos |
+GFS y ECMWF comparten encuadre. Distancia entre la costa real (Natural Earth 1:10m) y la dibujada, medida el 23-12-2026:
+
+| Mapa | Proyección | Error mediano | Ajuste |
 |---|---|---|---|
-| España | Cónica conforme de Lambert (LCC) | 1,15 px | 9 |
-| Europa | Azimutal equivalente de Lambert (LAEA) | 2,82 px | 10 |
+| España | Cónica conforme de Lambert (LCC) | 0,56 px (antes 1,05) | Línea de costa |
+| Canarias | Cónica conforme de Lambert (LCC) | 0,75 px | Línea de costa |
+| Europa | Azimutal equivalente de Lambert (LAEA) | 1,1 px | 10 puntos de control |
 
 ## Recalibrar
 
@@ -105,7 +130,7 @@ Necesario si Meteored cambia el encuadre o la proyección de sus mapas.
    pip3 install numpy scipy
    python3 fit_projection.py puntos.json
    ```
-4. Copiar los parámetros del mejor modelo en `CALIB`, dentro de `index.html`.
+4. Copiar los parámetros del mejor modelo en `REGIONS`, dentro de `index.html`.
 
 El script compara LCC, estereográfica, LAEA y polo rotado. Para cada una optimiza los parámetros geográficos y obtiene `ax, bx, ay, by` por mínimos cuadrados. El polo rotado no está implementado en la app.
 
