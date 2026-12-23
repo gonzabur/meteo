@@ -10,6 +10,7 @@ Las imágenes se cargan en directo desde `services.meteored.com` y pertenecen a 
 
 - Diez variables: lluvia y nubes, lluvia y nieve acumuladas, temperatura, viento y cinco niveles en altura, con una nota de cómo leer cada una.
 - GFS a 16 días y ECMWF a 10, y un modo **Comparar** con los dos mapas superpuestos y un divisor. Canarias solo existe en ECMWF.
+- **Radar** (desde la 2.0): lluvia observada en las últimas 2 horas en España y Europa, sobre un mapa que se arrastra y se acerca con el dedo o el ratón. Canarias no tiene cobertura.
 - Línea de tiempo con animación. Las barras azules son la lluvia prevista en el lugar elegido.
 - Lugar: buscador, ubicación, favoritos o un toque en el mapa (con opción de deshacer). Arriba, el tiempo de ahora y la próxima lluvia; debajo, los riesgos, la lista por días y un gráfico de GFS y ECMWF con el rango del conjunto.
 - Zoom (pellizco, doble toque, botones, Ctrl + rueda), pantalla completa y valores en ciudades.
@@ -18,14 +19,14 @@ Las imágenes se cargan en directo desde `services.meteored.com` y pertenecen a 
 
 ## Estructura
 
-Es HTML, CSS y JavaScript sin dependencias ni compilación.
+Es HTML, CSS y JavaScript sin compilación. La única dependencia es [Leaflet](https://leafletjs.com/) 1.9.4 para el radar, que se carga desde unpkg (con comprobación de integridad) solo al usarlo.
 
 | Archivo | Qué es |
 |---|---|
 | `index.html` | La aplicación publicada |
-| `Meteored_Viewer_V8.html` | Copia idéntica de `index.html` |
+| `Meteored_Viewer_V2_0.html` | Copia idéntica de `index.html` |
 | `manifest.webmanifest`, `sw.js` | Instalación como app y apertura sin conexión. `sw.js` pide siempre primero a la red |
-| `Meteored_Viewer_V7_1.html` y anteriores | Versiones anteriores, como referencia |
+| `Meteored_Viewer_V8.html` y anteriores | Versiones anteriores, como referencia |
 | `apple-touch-icon.png` | Favicon e icono del Dock |
 | `SelectorPuntos.html`, `SelectorPuntosEspana.html` | Marcan puntos de control sobre los mapas |
 | `europa_maxres.png`, `espana_maxres.png` | Mapas de 1300×970 usados para calibrar |
@@ -47,7 +48,7 @@ GitHub Pages sirve la rama `main`. Basta con `git push`; tarda 1-2 minutos y la 
 Al cambiar la app, mantener la copia:
 
 ```bash
-cp index.html Meteored_Viewer_V8.html
+cp index.html Meteored_Viewer_V2_0.html
 ```
 
 ## Cómo funciona
@@ -80,6 +81,15 @@ El nombre del archivo no lleva la fecha del ciclo, así que la app la deduce de 
 GFS: medido el 8-10-2026 (publicación hacia las 05:50 y las 17:55, más unos 30 minutos de caché). ECMWF: el 00Z se midió el 23-12-2026 (07:50); **el 12Z es una suposición por simetría, sin medir**. Si la fecha de la app no coincide con la escrita en la imagen, corrígela en «¿La fecha no coincide con la del mapa?», bajo el mapa (solo cambia la fecha que calcula la app: Meteored no guarda los ciclos anteriores); si pasa siempre, ajusta esas horas.
 
 La imagen se pide con `?v=<inicio del ciclo>` para que la caché no muestre un ciclo antiguo. Al volver a la página, y cada 5 minutos, se comprueba si hay ciclo nuevo.
+
+### Radar
+
+No son mapas de Meteored. Las imágenes son de [RainViewer](https://www.rainviewer.com/) (API pública sin clave) y el fondo, de OpenStreetMap.
+
+- 13 imágenes, una cada 10 minutos, de las últimas 2 horas. Es lluvia observada, no previsión.
+- Uso personal o educativo, con atribución visible, y 100 peticiones por minuto. Por eso cada hora se pide solo al verla y, al mover el mapa, se descartan las demás. Aun así, reproducir en una pantalla grande puede rozar el límite; las imágenes que fallen se vuelven a pedir pasado un minuto.
+- Detalle máximo de las imágenes: zoom 7. Acercando más solo se amplían.
+- La [política de OpenStreetMap](https://operations.osmfoundation.org/policies/tiles/) permite este uso ligero, sin descargas masivas ni por adelantado.
 
 ### Previsión del lugar
 
