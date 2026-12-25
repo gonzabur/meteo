@@ -54,7 +54,7 @@ h1,h2,h3,p{margin:0}
 @keyframes ti-pulse{0%,100%{transform:scale(1)}50%{transform:scale(.6)}}
 
 /* Rejilla */
-.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "map" "layers" "how" "days" "chart"}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"map" "layers" "how" "hero" "days" "chart"}
 .a-map{grid-area:map;min-width:0}.a-how{grid-area:how;min-width:0}.a-layers{grid-area:layers;min-width:0}.a-hero{grid-area:hero;min-width:0}.a-days{grid-area:days;min-width:0}.a-chart{grid-area:chart;min-width:0}
 @media(min-width:1000px){.grid{grid-template-columns:minmax(0,1fr) 370px;grid-template-areas:"map hero" "map days" "layers days" "how days" "chart days";grid-template-rows:auto auto auto auto 1fr}}
 @media(min-width:1280px){.grid{grid-template-columns:168px minmax(0,1fr) 380px;grid-template-areas:"layers map hero" "layers map days" "layers how days" "layers chart days";grid-template-rows:auto auto auto 1fr}}

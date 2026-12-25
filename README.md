@@ -12,7 +12,7 @@ Las imágenes se cargan en directo desde `services.meteored.com` y pertenecen a 
 - GFS a 16 días y ECMWF a 10, y un modo **Comparar** con los dos mapas superpuestos y un divisor. Canarias solo existe en ECMWF.
 - **Radar** (desde la 2.0): lluvia observada en las últimas 2 horas en España y Europa, sobre un mapa que se arrastra y se acerca con el dedo o el ratón. Canarias no tiene cobertura.
 - Línea de tiempo con animación. Las barras azules son la lluvia prevista en el lugar elegido.
-- Lugar: buscador, ubicación, favoritos o un toque en el mapa (con opción de deshacer). Arriba, el tiempo de ahora y la próxima lluvia; debajo, los riesgos, la lista por días y un gráfico de GFS y ECMWF con el rango del conjunto.
+- Lugar: buscador, ubicación, favoritos o un toque en el mapa (con opción de deshacer). El tiempo de ahora y la próxima lluvia van junto al mapa (en pantallas estrechas, debajo); debajo, los riesgos, la lista por días y un gráfico de GFS y ECMWF con el rango del conjunto.
 - Zoom (pellizco, doble toque, botones, Ctrl + rueda), pantalla completa y valores en ciudades.
 - Enlace para compartir la vista exacta. Modo claro/oscuro. Abre sin conexión con la última previsión guardada.
 - Teclado: ← → cambia de mapa, Mayús + ← → de día, espacio reproduce, F pantalla completa.
