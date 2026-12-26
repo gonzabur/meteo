@@ -139,7 +139,6 @@ body.radar .rtrans{display:block}
 :root[data-theme="dark"] #radarMap :is(.leaflet-bar a,.leaflet-control-attribution){background:var(--card);color:var(--ink);border-color:var(--line)}
 #radarMap .leaflet-control-attribution a{color:var(--accent)}
 .rpin i{position:absolute;left:-8px;top:-8px;width:16px;height:16px;border-radius:50%;background:var(--pin);border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
-.rpin b{position:absolute;left:13px;top:-13px;white-space:nowrap;background:#14212e;color:#fff;font-size:13px;font-weight:650;line-height:1.45;padding:3px 8px;border-radius:7px}
 .rfull{position:absolute;left:10px;top:10px;z-index:1;width:40px;height:40px;border-radius:10px;border:1px solid rgba(20,33,46,.25);background:rgba(255,255,255,.94);color:#14212e;display:grid;place-items:center;padding:0}
 .rfull svg{width:19px;height:19px}
 .rtrans input{width:100%;accent-color:var(--pin);margin:0;min-height:30px}
@@ -743,7 +742,7 @@ function renderPin(){
   const m=sideModel(c[0]),L=S.layer;let v="";
   if(S.fc){const t=val(m,"temperature_2m",S.T),r=sum6(m,"precipitation",S.T),w=val(m,"wind_speed_10m",S.T);
     v=L==="V10"&&w!=null?Math.round(w)+" km/h":L==="SFC"&&r>=.1?mmTxt(r)+" mm":t!=null?deg(t):""}
-  e.lastElementChild.textContent=p.name+(v?"  "+v:"");
+  e.lastElementChild.textContent=v;e.lastElementChild.hidden=!v;
 }
 function renderAt(){ // valores del lugar a la hora del mapa, siempre rotulados con el modelo
   const e=$("at"),c=toPx(S.place.lat,S.place.lon,S.region),m=c?sideModel(c[0]):effModel(),g=v=>val(m,v,S.T);if(!S.fc){e.textContent="";return}
@@ -1026,8 +1025,8 @@ function rToggle(){
   tick();
 }
 function rPin(){
-  if(!RD.map)return;const p=S.place,icon=L.divIcon({className:"rpin",html:`<i></i><b>${esc(p.name)}</b>`,iconSize:[0,0]});
-  if(!RD.pin)RD.pin=L.marker([p.lat,p.lon],{icon,interactive:false,keyboard:false}).addTo(RD.map);else RD.pin.setLatLng([p.lat,p.lon]).setIcon(icon);
+  if(!RD.map)return;const at=[S.place.lat,S.place.lon];
+  if(!RD.pin)RD.pin=L.marker(at,{icon:L.divIcon({className:"rpin",html:"<i></i>",iconSize:[0,0]}),interactive:false,keyboard:false}).addTo(RD.map);else RD.pin.setLatLng(at);
 }
 async function renderRadar(){
   const on=radarOn(),was=RD.on;RD.on=on;document.body.classList.toggle("radar",on);
